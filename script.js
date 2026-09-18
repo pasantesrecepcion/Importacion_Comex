@@ -543,6 +543,19 @@ async function guardarRecepcion() {
 // ==========================================================
 let datosMonitorGlobal = [];
 let galeriaFotosData = {};
+let soloCedisPendientes = false;
+
+// Un registro se considera "cerrado" (ya no ocupa proceso/puerta) cuando fue
+// Finalizado o Recibido con Novedad — mismo criterio que ya usaba el roadmap.
+function esRecepcionCerrada(estRec) {
+  const e = (estRec || '').toLowerCase().trim();
+  return e.includes('finalizado') || e.includes('recibido con novedad');
+}
+// Está físicamente en CEDIS pero aún no se cerró su recepción -> sigue ocupando puerta.
+function ocupaPuertaCedis(f) {
+  const estTr = (f.estado_transito || '').toLowerCase();
+  return estTr.includes('cedis') && !esRecepcionCerrada(f.estado_recepcion);
+}
 
 function abrirGaleriaFotos(embarqueId) {
   const fotos = galeriaFotosData[embarqueId] || [];
@@ -617,6 +630,21 @@ function renderizarMonitor() {
   document.getElementById('kpi-provs').innerText = proveedores;
   document.getElementById('kpi-m3').innerText = cubicaje.toFixed(1) + ' m³';
 
+  // Conteo automático: registros ya en CEDIS que aún no cierran su recepción
+  // (siguen ocupando una puerta de embarque).
+  const enCedisPend = filas.filter(ocupaPuertaCedis).length;
+  document.getElementById('kpi-cedis-pend-val').innerText = enCedisPend;
+  const kpiCedisCard = document.getElementById('kpi-cedis-pendiente');
+  kpiCedisCard.classList.toggle('kpi-alerta-critica', enCedisPend > 0);
+
+  const badgeCedis = document.getElementById('badge-cedis-pendiente');
+  if (enCedisPend > 0) {
+    badgeCedis.textContent = enCedisPend;
+    badgeCedis.style.display = 'inline-flex';
+  } else {
+    badgeCedis.style.display = 'none';
+  }
+
   const provSelect = document.getElementById('f-proveedor');
   const provAnterior = provSelect.value;
   const provs = [...new Set(filas.map(f => f.proveedor))];
@@ -629,6 +657,12 @@ function renderizarMonitor() {
   transSelect.innerHTML = '<option value="">Todos</option>' + estados.map(e => `<option value="${e}">${e}</option>`).join('');
   transSelect.value = transAnterior;
 
+  filtrarMonitor();
+}
+
+function toggleCedisPendientes() {
+  soloCedisPendientes = !soloCedisPendientes;
+  document.getElementById('kpi-cedis-pendiente').classList.toggle('active', soloCedisPendientes);
   filtrarMonitor();
 }
 
@@ -689,14 +723,20 @@ function filtrarMonitor() {
   const fProv = document.getElementById('f-proveedor').value.toLowerCase();
   const fCanal = document.getElementById('f-canal').value.toLowerCase();
   const fTrans = document.getElementById('f-transito').value.toLowerCase();
+  const fRecepcion = document.getElementById('f-recepcion').value.toLowerCase();
   const fBuscar = document.getElementById('f-buscar').value.toLowerCase();
 
   const filtrados = datosMonitorGlobal.filter(f => {
     const mProv = !fProv || (f.proveedor || '').toLowerCase() === fProv;
     const mCanal = !fCanal || (f.canal_aduana || '').toLowerCase() === fCanal;
     const mTrans = !fTrans || (f.estado_transito || '').toLowerCase() === fTrans;
-    const mBuscar = !fBuscar || (f.num_factura || '').toLowerCase().includes(fBuscar);
-    return mProv && mCanal && mTrans && mBuscar;
+    const mRecepcion = !fRecepcion || (f.estado_recepcion || '').toLowerCase() === fRecepcion;
+    const mBuscar = !fBuscar
+      || (f.num_factura || '').toLowerCase().includes(fBuscar)
+      || (f.proveedor || '').toLowerCase().includes(fBuscar)
+      || (f.id_registro || '').toLowerCase().includes(fBuscar);
+    const mCedisPend = !soloCedisPendientes || ocupaPuertaCedis(f);
+    return mProv && mCanal && mTrans && mRecepcion && mBuscar && mCedisPend;
   });
 
   const stacks = {
@@ -711,11 +751,7 @@ function filtrarMonitor() {
   const tarjetasPorColumna = { origen: [], transito: [], puerto: [], frontera: [], aduana: [], cedis: [] };
 
   // 1. FILTRO AJUSTADO: Solo se excluyen los estados finales "finalizado" y "recibido con novedad"
-  const activosRuta = filtrados.filter(f => {
-    const estRec = (f.estado_recepcion || '').toLowerCase().trim();
-    const esFinalizado = estRec.includes('finalizado') || estRec.includes('recibido con novedad');
-    return !esFinalizado;
-  });
+  const activosRuta = filtrados.filter(f => !esRecepcionCerrada(f.estado_recepcion));
 
   function bucketDeEstado(estTr) {
     if (estTr.includes('frontera')) return 'frontera';
