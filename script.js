@@ -14,12 +14,12 @@ const HIST_TABLE = "embarques_historial";
 
 // ============ CATÁLOGOS (se mantienen igual que en el portal 1.0) ============
 const ETAPAS = [
-  { key: 'origen',   valor: 'En Origen',   label: 'Origen',      icon: '🚢' },
+  { key: 'origen', valor: 'En Origen', label: 'Origen', icon: '🚢' },
   { key: 'transito', valor: 'En Tránsito', label: 'En tránsito', icon: '🚚' },
-  { key: 'puerto',   valor: 'En Puerto',   label: 'En puerto',   icon: '⚓' },
+  { key: 'puerto', valor: 'En Puerto', label: 'En puerto', icon: '⚓' },
   { key: 'frontera', valor: 'En Frontera', label: 'En frontera', icon: '🚧' },
-  { key: 'aduana',   valor: 'En Aduana',   label: 'Aduana',      icon: '🏛️' },
-  { key: 'cedis',    valor: 'En CEDIS',    label: 'En CEDIS',    icon: '🏢' }
+  { key: 'aduana', valor: 'En Aduana', label: 'Aduana', icon: '🏛️' },
+  { key: 'cedis', valor: 'En CEDIS', label: 'En CEDIS', icon: '🏢' }
 ];
 const CANALES = ['Pendiente', 'Verde', 'Amarillo', 'Rojo'];
 const ESTADOS_RECEPCION = ['En Espera', 'Parcial', 'Recibido', 'Recibido con Novedad', 'Finalizado'];
@@ -27,7 +27,7 @@ const CEDIS_OPCIONES = ['CEDIS Santa Cruz', 'CEDIS La Paz', 'CEDIS Cochabamba', 
 const TIPOS_CONTENEDOR = [
   { grupo: 'Carga consolidada', opciones: ['LCL', 'CONTENEDOR 40 COMPARTIDO'] },
   { grupo: 'Unidades únicas', opciones: ['CONTENEDOR 20', 'CONTENEDOR DE 20', 'CONTENEDOR 40', '1X20', '1X40', 'FCL'] },
-  { grupo: 'Flotas / múltiples unidades', opciones: ['2X40', '3X40', '5X40', '6X40'] }
+  { grupo: 'Flotas / múltiples unidades', opciones: ['2X40', '3X40', '4X40', '5X40', '6X40', '7X40', '8X40'] }
 ];
 
 const ETIQUETAS = {
@@ -728,8 +728,10 @@ function abrirPanel(id, modo = 'ver') {
 
 function abrirNuevo() {
   if (!configOk) { toast('Primero conecta Supabase en script.js.', 'err'); return; }
-  panelRegistro = { cedis_destino: 'CEDIS Santa Cruz', estado_transito: 'En Origen', canal_aduana: 'Pendiente',
-    cant_pallets_est: 0, cant_cajas_est: 0, cubicaje_m3: 0, cant_camiones: 1 };
+  panelRegistro = {
+    cedis_destino: 'CEDIS Santa Cruz', estado_transito: 'En Origen', canal_aduana: 'Pendiente',
+    cant_pallets_est: 0, cant_cajas_est: 0, cubicaje_m3: 0, cant_camiones: 1
+  };
   panelModo = 'nuevo';
   renderPanel();
   mostrarPanel(true);
@@ -943,8 +945,8 @@ async function cargarHistorial(id) {
     <li>
       <div class="hist-meta">${fmtFechaHora(h.fecha)} — ${esc(h.usuario || 'sin nombre')}</div>
       ${h.campo === 'creado'
-        ? '<div>Embarque registrado</div>'
-        : `<div><strong>${esc(ETIQUETAS[h.campo] || h.campo)}:</strong> <span class="old">${mostrar(h.campo, h.valor_anterior)}</span> → <span class="new">${mostrar(h.campo, h.valor_nuevo)}</span></div>`}
+      ? '<div>Embarque registrado</div>'
+      : `<div><strong>${esc(ETIQUETAS[h.campo] || h.campo)}:</strong> <span class="old">${mostrar(h.campo, h.valor_anterior)}</span> → <span class="new">${mostrar(h.campo, h.valor_nuevo)}</span></div>`}
     </li>`).join('');
 }
 
